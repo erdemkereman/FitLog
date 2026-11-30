@@ -1,6 +1,7 @@
 ﻿using FitLog.Api.Dtos;
 using FitLog.Api.Enum;
 using FitLog.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitLog.Api.Controllers;
@@ -17,6 +18,7 @@ public class SessionExerciseController : ControllerBase
         _sessionExerciseService = sessionExerciseService;
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> AddSessionExercise(
         int sessionId,

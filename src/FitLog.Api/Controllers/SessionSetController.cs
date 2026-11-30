@@ -1,6 +1,7 @@
 ﻿using FitLog.Api.Dtos;
 using FitLog.Api.Enums;
 using FitLog.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitLog.Api.Controllers;
@@ -16,6 +17,7 @@ public class SessionSetController : ControllerBase
         _sessionSetService = sessionSetService;
     }
 
+    [Authorize]
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

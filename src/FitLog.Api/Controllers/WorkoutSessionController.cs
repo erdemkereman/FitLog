@@ -2,6 +2,7 @@
 using FitLog.Api.Enum;
 using FitLog.Api.Enums;
 using FitLog.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitLog.Api.Controllers;
@@ -16,8 +17,9 @@ public class WorkoutSessionController: ControllerBase
     {
         _workoutSessionService = workoutSessionService;
     }
+    [Authorize]
     [HttpPost]
-    public async Task<IActionResult> CreateWorkoutSession(
+    public async Task<IActionResult> CreateWorkoutSession( 
         CreateWorkoutSessionDto createWorkoutSessionDto)
     {
         CreateWorkoutSessionResponse response =
@@ -35,6 +37,7 @@ public class WorkoutSessionController: ControllerBase
         };
     }
 
+    [Authorize]
     [HttpPatch("{id:int}/complete")]
     public async Task<IActionResult> CompleteWorkoutSession(int id)
     {
@@ -51,6 +54,7 @@ public class WorkoutSessionController: ControllerBase
 
     }
     
+    [Authorize]
     [HttpGet("history")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetWorkoutSessionHistory()
@@ -61,6 +65,7 @@ public class WorkoutSessionController: ControllerBase
         return Ok(history);
     }
     
+    [Authorize]
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -77,6 +82,7 @@ public class WorkoutSessionController: ControllerBase
         return Ok(detail);
     }
 
+    [Authorize]
     [HttpGet("exercises/{exerciseId:int}/previous-performance")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

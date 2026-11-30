@@ -1,6 +1,7 @@
 using FitLog.Api.Data;
 using FitLog.Api.ExceptionHandling;
 using FitLog.Api.Interfaces;
+using FitLog.Api.OpenApi;
 using FitLog.Api.Repositories;
 using FitLog.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -9,47 +10,56 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Controllers
+
+
 builder.Services.AddControllers();
 
-// Exercise
+
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 
-// Workout
+
 builder.Services.AddScoped<IWorkoutService, WorkoutService>();
 builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
 
-// Workout Session
+
 builder.Services.AddScoped<IWorkoutSessionService, WorkoutSessionService>();
 builder.Services.AddScoped<IWorkoutSessionRepository, WorkoutSessionRepository>();
 
-// Session Exercise
+
 builder.Services.AddScoped<ISessionExerciseService, SessionExerciseService>();
 builder.Services.AddScoped<ISessionExerciseRepository, SessionExerciseRepository>();
 
-// Session Set
+
 builder.Services.AddScoped<ISessionSetService, SessionSetService>();
 builder.Services.AddScoped<ISessionSetRepository, SessionSetRepository>();
 
-// User & Authentication
+
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddHttpContextAccessor();
 
-// Database
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
+
 builder.Services.AddDbContext<FitLogDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// OpenAPI
-builder.Services.AddOpenApi();
 
-// Global Exception Handling
+//builder.Services.AddOpenApi();
+
+
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-// JWT Configuration
+
 var jwtKey = builder.Configuration["Jwt:Key"];
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
@@ -74,7 +84,7 @@ if (jwtKeyBytes.Length < 32)
         "JWT signing key must be at least 256 bits.");
 }
 
-// JWT Bearer Authentication
+
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -102,16 +112,16 @@ builder.Services
             };
     });
 
-// Authorization
+
 builder.Services.AddAuthorization();
 
-// Build Application
+
 var app = builder.Build();
 
-// Global Exception Handling Middleware
+
 app.UseExceptionHandler();
 
-// OpenAPI & Swagger UI
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -124,14 +134,14 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// Middleware
+
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Controllers
+
 app.MapControllers();
 
-// Start Application
+
 app.Run();

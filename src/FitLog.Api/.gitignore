@@ -9,3 +9,4 @@ obj/
 # Local configuration / secrets
 appsettings.Development.json
 appsettings.Local.json
+*.zip

@@ -3,6 +3,7 @@ using FitLog.Api.Entities;
 using FitLog.Api.Enum;
 using FitLog.Api.Interfaces;
 using FitLog.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitLog.Api.Controllers;
@@ -19,6 +20,7 @@ public class WorkoutController:ControllerBase
         _workoutService = workoutService;
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateWorkoutAsync(WorkoutDto workoutDto)
     {
@@ -26,6 +28,7 @@ public class WorkoutController:ControllerBase
         return Ok(workoutDto);
     }
 
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetWorkoutsAsync()
     {
@@ -33,6 +36,7 @@ public class WorkoutController:ControllerBase
         return Ok(workouts);
     }
 
+    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetWorkoutAsync(int id)
     {
@@ -44,6 +48,7 @@ public class WorkoutController:ControllerBase
         return Ok(workout);
     }
 
+    [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateWorkoutAsync([FromRoute] int id, UpdateWorkoutDto updateWorkoutDto)
     {
@@ -57,6 +62,7 @@ public class WorkoutController:ControllerBase
         return NoContent();
     }
 
+    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteWorkoutAsync(int id)
     {
@@ -70,6 +76,7 @@ public class WorkoutController:ControllerBase
         return NoContent();
     }
     
+    [Authorize]
     [HttpPost("{workoutId}/exercises")]
     public async Task<IActionResult> AddExerciseToWorkout(
         int workoutId,
@@ -97,6 +104,7 @@ public class WorkoutController:ControllerBase
         return NoContent();
     }
 
+    [Authorize]
     [HttpGet("{workoutId}/exercises")]
     public async Task<IActionResult> GetWorkoutExercisesAsync(int workoutId)
     {
@@ -110,6 +118,7 @@ public class WorkoutController:ControllerBase
         return Ok(workoutExerciseDtos); 
     }
     
+    [Authorize]
     [HttpPut("{workoutId}/exercises/{exerciseId}")]
     public async Task<IActionResult> UpdateWorkoutExerciseAsync(
         int workoutId,
@@ -130,6 +139,7 @@ public class WorkoutController:ControllerBase
         return NoContent();
     }
     
+    [Authorize]
     [HttpDelete("{workoutId}/exercises/{exerciseId}")]
     public async Task<IActionResult> DeleteWorkoutExerciseAsync(
         int workoutId,
@@ -148,6 +158,7 @@ public class WorkoutController:ControllerBase
         return NoContent();
     }
 
+    [Authorize]
     [HttpPost("{workoutId}/exercises/{exerciseId}/sets")]
     public async Task<IActionResult> AddExerciseToWorkoutSetAsync(int workoutId, int exerciseId,
         CreateWorkoutSetDto createWorkoutSetDto)
@@ -176,7 +187,8 @@ public class WorkoutController:ControllerBase
         return NoContent();
         
     }
-
+    
+    [Authorize]
     [HttpGet("{workoutId}/exercises/{exerciseId}/sets")]
     public async Task<IActionResult> GetWorkoutExerciseSetsAsync(int workoutId, int exerciseId)
     {
@@ -189,6 +201,8 @@ public class WorkoutController:ControllerBase
 
         return Ok(workoutSets); 
     }
+    
+    [Authorize]
     [HttpPut("{workoutId}/exercises/{exerciseId}/sets/{setId}")]
     public async Task<IActionResult> UpdateWorkoutSetAsync(
         int workoutId,
@@ -211,6 +225,8 @@ public class WorkoutController:ControllerBase
 
         return NoContent();
     }
+    
+    [Authorize]
     [HttpDelete("{workoutId}/exercises/{exerciseId}/sets/{setId}")]
     public async Task<IActionResult> DeleteWorkoutSetAsync(int setId)
     {
