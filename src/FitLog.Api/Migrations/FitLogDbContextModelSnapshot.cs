@@ -160,10 +160,15 @@ namespace FitLog.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("WorkoutDate")
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Workouts");
                 });
@@ -281,6 +286,17 @@ namespace FitLog.Api.Migrations
                     b.Navigation("SessionExercise");
                 });
 
+            modelBuilder.Entity("FitLog.Api.Entities.Workout", b =>
+                {
+                    b.HasOne("FitLog.Api.Entities.User", "User")
+                        .WithMany("Workouts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("FitLog.Api.Entities.WorkoutExercise", b =>
                 {
                     b.HasOne("FitLog.Api.Entities.Exercise", "Exercise")
@@ -330,6 +346,11 @@ namespace FitLog.Api.Migrations
             modelBuilder.Entity("FitLog.Api.Entities.SessionExercise", b =>
                 {
                     b.Navigation("SessionSets");
+                });
+
+            modelBuilder.Entity("FitLog.Api.Entities.User", b =>
+                {
+                    b.Navigation("Workouts");
                 });
 
             modelBuilder.Entity("FitLog.Api.Entities.Workout", b =>

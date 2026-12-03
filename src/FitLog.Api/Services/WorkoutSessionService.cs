@@ -1,4 +1,5 @@
-﻿using FitLog.Api.Dtos;
+﻿
+using FitLog.Api.Dtos;
 using FitLog.Api.Entities;
 using FitLog.Api.Enum;
 using FitLog.Api.Enums;
@@ -7,22 +8,30 @@ using WorkoutSession = FitLog.Api.Entities.WorkoutSession;
 
 namespace FitLog.Api.Services;
 
-public class WorkoutSessionService:IWorkoutSessionService
+public class WorkoutSessionService : IWorkoutSessionService
 {
     private readonly IWorkoutSessionRepository _workoutSessionRepository;
     private readonly IWorkoutRepository _workoutRepository;
+    private readonly ICurrentUserService _currentUserService;
 
-    public WorkoutSessionService(IWorkoutSessionRepository  workoutSessionRepository, IWorkoutRepository workoutRepository)
+    public WorkoutSessionService(
+        IWorkoutSessionRepository workoutSessionRepository,
+        IWorkoutRepository workoutRepository,
+        ICurrentUserService currentUserService)
     {
         _workoutSessionRepository = workoutSessionRepository;
         _workoutRepository = workoutRepository;
+        _currentUserService = currentUserService;
     }
-    
+
     public async Task<CreateWorkoutSessionResponse> CreateWorkoutSessionAsync(
         CreateWorkoutSessionDto createWorkoutSessionDto)
     {
+        int userId = GetCurrentId();
+
         Workout? workout = await _workoutRepository
-            .GetWorkoutWithExercisesAsync(createWorkoutSessionDto.WorkoutId);
+            .GetWorkoutWithExercisesAsync(
+                createWorkoutSessionDto.WorkoutId, userId);
 
         if (workout is null)
         {
@@ -65,33 +74,43 @@ public class WorkoutSessionService:IWorkoutSessionService
             Session = responseDto
         };
     }
-    
-    public async Task<CompleteWorkoutSessionResult> CompleteWorkoutSessionAsync(int id)
+
+    public async Task<CompleteWorkoutSessionResult> CompleteWorkoutSessionAsync(
+        int id)
     {
-        WorkoutSession? workoutSession = await _workoutSessionRepository.GetWorkoutSessionByIdAsync(id);
+        int userId = GetCurrentId();
+
+        WorkoutSession? workoutSession =
+            await _workoutSessionRepository
+                .GetWorkoutSessionByIdAsync(id, userId);
 
         if (workoutSession is null)
         {
             return CompleteWorkoutSessionResult.NotFound;
         }
 
-        if (workoutSession.CompletedAt==null)
+        if (workoutSession.CompletedAt == null)
         {
-            workoutSession.CompletedAt=DateTime.UtcNow;
+            workoutSession.CompletedAt = DateTime.UtcNow;
         }
         else
         {
             return CompleteWorkoutSessionResult.AlreadyCompleted;
         }
 
-        await _workoutSessionRepository.UpdateWorkoutSessionAsync(workoutSession);
+        await _workoutSessionRepository
+            .UpdateWorkoutSessionAsync(workoutSession);
+
         return CompleteWorkoutSessionResult.Success;
     }
 
     public async Task<List<WorkoutSessionHistoryDto>> GetWorkoutSessionHistoryAsync()
     {
+        int userId = GetCurrentId();
+
         List<WorkoutSession> workoutSessions =
-            await _workoutSessionRepository.GetWorkoutSessionHistoryAsync();
+            await _workoutSessionRepository
+                .GetWorkoutSessionHistoryAsync(userId);
 
         var history = workoutSessions.Select(x => new WorkoutSessionHistoryDto
         {
@@ -105,14 +124,20 @@ public class WorkoutSessionService:IWorkoutSessionService
         return history;
     }
 
-    public async Task<WorkoutSessionDetailDto?> GetWorkoutSessionDetailAsync(int id)
+    public async Task<WorkoutSessionDetailDto?> GetWorkoutSessionDetailAsync(
+        int id)
     {
-        WorkoutSession workoutSession = await _workoutSessionRepository.GetWorkoutSessionDetailAsync(id);
-        
+        int userId = GetCurrentId();
+
+        WorkoutSession? workoutSession =
+            await _workoutSessionRepository
+                .GetWorkoutSessionDetailAsync(id, userId);
+
         if (workoutSession is null)
         {
             return null;
         }
+
         var detail = new WorkoutSessionDetailDto
         {
             Id = workoutSession.Id,
@@ -121,11 +146,13 @@ public class WorkoutSessionService:IWorkoutSessionService
             CompletedAt = workoutSession.CompletedAt,
 
             DurationMinutes = workoutSession.CompletedAt.HasValue
-                ?Math.Round((workoutSession.CompletedAt.Value - workoutSession.StartedAt).TotalMinutes,1)
-                :null,
+                ? Math.Round(
+                    (workoutSession.CompletedAt.Value -
+                     workoutSession.StartedAt).TotalMinutes, 1)
+                : null,
 
             Exercises = workoutSession.SessionExercises
-                .OrderBy(x=>x.Id)
+                .OrderBy(x => x.Id)
                 .Select(x => new SessionExerciseDetailDto
                 {
                     Id = x.Id,
@@ -149,9 +176,14 @@ public class WorkoutSessionService:IWorkoutSessionService
         return detail;
     }
 
-    public async Task<PreviousExercisePerformanceDto?> GetPreviousExercisePerformanceAsync(int exerciseId)
+    public async Task<PreviousExercisePerformanceDto?> GetPreviousExercisePerformanceAsync(
+        int exerciseId)
     {
-        var sessionExercise = await _workoutSessionRepository.GetPreviousExercisePerformanceAsync(exerciseId);
+        int userId = GetCurrentId();
+
+        var sessionExercise = await _workoutSessionRepository
+            .GetPreviousExercisePerformanceAsync(exerciseId, userId);
+
         if (sessionExercise is null)
         {
             return null;
@@ -161,14 +193,31 @@ public class WorkoutSessionService:IWorkoutSessionService
         {
             ExerciseName = sessionExercise.Exercise.Name,
             LastWorkoutDate = sessionExercise.WorkoutSession.CompletedAt.Value,
-            SessionSetDetails = sessionExercise.SessionSets.Select(x => new SessionSetDetailDto
-            {
-                Id = x.Id,
-                SetNumber = x.SetNumber,
-                Weight = x.Weight,
-                RepetitionCount = x.RepetitionCount
-            }).OrderBy(x => x.SetNumber).ToList()
+
+            SessionSetDetails = sessionExercise.SessionSets
+                .Select(x => new SessionSetDetailDto
+                {
+                    Id = x.Id,
+                    SetNumber = x.SetNumber,
+                    Weight = x.Weight,
+                    RepetitionCount = x.RepetitionCount
+                })
+                .OrderBy(x => x.SetNumber)
+                .ToList()
         };
+
         return result;
+    }
+
+    private int GetCurrentId()
+    {
+        int? userId = _currentUserService.UserId;
+
+        if (userId is null)
+        {
+            throw new UnauthorizedAccessException("User not logged in");
+        }
+
+        return userId.Value;
     }
 }

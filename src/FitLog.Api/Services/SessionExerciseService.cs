@@ -11,21 +11,33 @@ public class SessionExerciseService : ISessionExerciseService
 {
     private readonly FitLogDbContext _context;
     private readonly ISessionExerciseRepository _sessionExerciseRepository;
+    private readonly ICurrentUserService _currentUser;
 
     public SessionExerciseService(
         FitLogDbContext context,
-        ISessionExerciseRepository sessionExerciseRepository)
+        ISessionExerciseRepository sessionExerciseRepository,
+        ICurrentUserService currentUser)
     {
         _context = context;
         _sessionExerciseRepository = sessionExerciseRepository;
+        _currentUser = currentUser;
     }
 
     public async Task<AddSessionExerciseResult> AddSessionExerciseAsync(
         int sessionId,
         CreateSessionExerciseDto dto)
     {
+        int? currentUserId = _currentUser.UserId;
+
+        if (currentUserId is null)
+        {
+            throw new UnauthorizedAccessException("User not logged in");
+        }
+
         var session = await _context.WorkoutSessions
-            .FirstOrDefaultAsync(x => x.Id == sessionId);
+            .FirstOrDefaultAsync(x =>
+                x.Id == sessionId &&
+                x.Workout.UserId == currentUserId.Value);
 
         if (session == null)
             return AddSessionExerciseResult.SessionNotFound;

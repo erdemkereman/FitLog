@@ -1,36 +1,48 @@
-﻿using FitLog.Api.Dtos;
+﻿
+using FitLog.Api.Dtos;
 using FitLog.Api.Entities;
 using FitLog.Api.Enum;
 using FitLog.Api.Interfaces;
 
 namespace FitLog.Api.Services;
 
-public class WorkoutService:IWorkoutService
+public class WorkoutService : IWorkoutService
 {
     private readonly IWorkoutRepository _workoutRepository;
     private readonly IExerciseRepository _exerciseRepository;
-    
-    public WorkoutService(IExerciseRepository exerciseRepository,IWorkoutRepository workoutRepository)
+    private readonly ICurrentUserService _currentUser;
+
+    public WorkoutService(
+        IExerciseRepository exerciseRepository,
+        IWorkoutRepository workoutRepository,
+        ICurrentUserService currentUser)
     {
         _workoutRepository = workoutRepository;
         _exerciseRepository = exerciseRepository;
+        _currentUser = currentUser;
     }
-    
+
     public async Task CreateWorkoutAsync(WorkoutDto dto)
     {
+        int userId = GetCurrentUserId();
+
         Workout workout = new Workout
         {
+            UserId = userId,
             Name = dto.Name,
             Description = dto.Description,
             WorkoutDate = dto.WorkoutDate
         };
 
-       await _workoutRepository.WorkoutCreateAsync(workout);
+        await _workoutRepository.WorkoutCreateAsync(workout);
     }
 
     public async Task<List<WorkoutDto>> GetAllWorkoutsAsync()
     {
-        List<Workout> workouts = await _workoutRepository.GetAllWorkoutsAsync();
+        int userId = GetCurrentUserId();
+
+        List<Workout> workouts =
+            await _workoutRepository.GetAllWorkoutsAsync(userId);
 
         List<WorkoutDto> workoutDtos = workouts.Select(p => new WorkoutDto
         {
@@ -38,13 +50,16 @@ public class WorkoutService:IWorkoutService
             Description = p.Description,
             WorkoutDate = p.WorkoutDate
         }).ToList();
-        
+
         return workoutDtos;
     }
 
     public async Task<WorkoutDto?> GetWorkoutByIdAsync(int id)
     {
-        Workout? workout = await _workoutRepository.GetWorkoutByIdAsync(id);
+        int userId = GetCurrentUserId();
+
+        Workout? workout =
+            await _workoutRepository.GetWorkoutByIdAsync(id, userId);
 
         if (workout is null)
         {
@@ -61,33 +76,43 @@ public class WorkoutService:IWorkoutService
         return workoutDto;
     }
 
-    public async Task<bool> UpdateWorkoutAsync(int id,UpdateWorkoutDto updateWorkoutDto)
+    public async Task<bool> UpdateWorkoutAsync(
+        int id,
+        UpdateWorkoutDto updateWorkoutDto)
     {
-        Workout? workout = await _workoutRepository.GetWorkoutByIdAsync(id);
+        int userId = GetCurrentUserId();
+
+        Workout? workout =
+            await _workoutRepository.GetWorkoutByIdAsync(id, userId);
 
         if (workout is null)
         {
             return false;
         }
-        
-        workout.Name=updateWorkoutDto.Name;
+
+        workout.Name = updateWorkoutDto.Name;
         workout.Description = updateWorkoutDto.Description;
         workout.WorkoutDate = updateWorkoutDto.WorkoutDate;
 
         await _workoutRepository.UpdateWorkoutAsync(workout);
+
         return true;
     }
 
     public async Task<bool> DeleteWorkoutAsync(int id)
     {
-        Workout? workout = await _workoutRepository.GetWorkoutByIdAsync(id);
+        int userId = GetCurrentUserId();
+
+        Workout? workout =
+            await _workoutRepository.GetWorkoutByIdAsync(id, userId);
 
         if (workout is null)
         {
             return false;
         }
-        
-       await _workoutRepository.DeleteWorkoutAsync(workout);
+
+        await _workoutRepository.DeleteWorkoutAsync(workout);
+
         return true;
     }
 
@@ -95,8 +120,10 @@ public class WorkoutService:IWorkoutService
         int workoutId,
         AddExerciseToWorkoutDto addExerciseToWorkoutDto)
     {
+        int userId = GetCurrentUserId();
+
         Workout? workout =
-            await _workoutRepository.GetWorkoutByIdAsync(workoutId);
+            await _workoutRepository.GetWorkoutByIdAsync(workoutId, userId);
 
         if (workout is null)
         {
@@ -111,7 +138,7 @@ public class WorkoutService:IWorkoutService
         {
             return AddExerciseToWorkoutResult.ExerciseNotFound;
         }
-       
+
         bool alreadyExists =
             await _workoutRepository.WorkoutExerciseExistsAsync(
                 workoutId,
@@ -121,7 +148,7 @@ public class WorkoutService:IWorkoutService
         {
             return AddExerciseToWorkoutResult.AlreadyExists;
         }
-        
+
         WorkoutExercise workoutExercise = new WorkoutExercise
         {
             WorkoutId = workout.Id,
@@ -135,10 +162,14 @@ public class WorkoutService:IWorkoutService
 
         return AddExerciseToWorkoutResult.Success;
     }
-    public async Task<List<WorkoutExerciseDto>?> GetWorkoutExercisesAsync(int workoutId)
+
+    public async Task<List<WorkoutExerciseDto>?> GetWorkoutExercisesAsync(
+        int workoutId)
     {
+        int userId = GetCurrentUserId();
+
         Workout? workout =
-            await _workoutRepository.GetWorkoutByIdAsync(workoutId);
+            await _workoutRepository.GetWorkoutByIdAsync(workoutId, userId);
 
         if (workout is null)
         {
@@ -160,16 +191,19 @@ public class WorkoutService:IWorkoutService
 
         return workoutExerciseDtos;
     }
-    
+
     public async Task<bool> UpdateWorkoutExerciseAsync(
         int workoutId,
         int exerciseId,
         UpdateWorkoutExerciseDto dto)
     {
+        int userId = GetCurrentUserId();
+
         WorkoutExercise? workoutExercise =
             await _workoutRepository.GetWorkoutExerciseAsync(
                 workoutId,
-                exerciseId);
+                exerciseId,
+                userId);
 
         if (workoutExercise is null)
         {
@@ -184,15 +218,18 @@ public class WorkoutService:IWorkoutService
 
         return true;
     }
-    
+
     public async Task<bool> DeleteWorkoutExerciseAsync(
         int workoutId,
         int exerciseId)
     {
+        int userId = GetCurrentUserId();
+
         WorkoutExercise? workoutExercise =
             await _workoutRepository.GetWorkoutExerciseAsync(
                 workoutId,
-                exerciseId);
+                exerciseId,
+                userId);
 
         if (workoutExercise is null)
         {
@@ -204,21 +241,30 @@ public class WorkoutService:IWorkoutService
         return true;
     }
 
-    public async Task<AddWorkoutSetResult> CreateWorkoutSetAsync(int workoutId, int exerciseId, CreateWorkoutSetDto dto)
+    public async Task<AddWorkoutSetResult> CreateWorkoutSetAsync(
+        int workoutId,
+        int exerciseId,
+        CreateWorkoutSetDto dto)
     {
-        WorkoutExercise? workoutExercise = await _workoutRepository.GetWorkoutExerciseAsync(workoutId, exerciseId);
+        int userId = GetCurrentUserId();
+
+        WorkoutExercise? workoutExercise =
+            await _workoutRepository.GetWorkoutExerciseAsync(
+                workoutId,
+                exerciseId,
+                userId);
 
         if (workoutExercise is null)
         {
             return AddWorkoutSetResult.WorkoutExerciseNotFound;
         }
-        
+
         bool setAlreadyExists =
             await _workoutRepository.WorkoutSetExistsAsync(
                 workoutExercise.Id,
                 dto.SetNumber);
 
-        if (setAlreadyExists is true )
+        if (setAlreadyExists)
         {
             return AddWorkoutSetResult.AlreadyExists;
         }
@@ -228,7 +274,7 @@ public class WorkoutService:IWorkoutService
             WorkoutExerciseId = workoutExercise.Id,
             SetNumber = dto.SetNumber,
             Weight = dto.Weight,
-            RepetitionCount = dto.RepetitionCount,
+            RepetitionCount = dto.RepetitionCount
         };
 
         await _workoutRepository.AddWorkoutSetAsync(workoutSet);
@@ -236,11 +282,17 @@ public class WorkoutService:IWorkoutService
         return AddWorkoutSetResult.Success;
     }
 
-    public async Task<List<WorkoutSetDto>?> GetWorkoutSetsAsync( int workoutId,
+    public async Task<List<WorkoutSetDto>?> GetWorkoutSetsAsync(
+        int workoutId,
         int exerciseId)
     {
+        int userId = GetCurrentUserId();
+
         WorkoutExercise? workoutExercise =
-            await _workoutRepository.GetWorkoutExerciseAsync(workoutId, exerciseId);
+            await _workoutRepository.GetWorkoutExerciseAsync(
+                workoutId,
+                exerciseId,
+                userId);
 
         if (workoutExercise is null)
         {
@@ -250,22 +302,28 @@ public class WorkoutService:IWorkoutService
         List<WorkoutSet> workoutSets =
             await _workoutRepository.GetWorkoutSetsAsync(workoutExercise.Id);
 
-        List<WorkoutSetDto> workoutSetDtos = workoutSets.Select(x => new WorkoutSetDto
-        {
-            Id = x.Id,
-            SetNumber = x.SetNumber,
-            Weight = x.Weight,
-            RepetitionCount = x.RepetitionCount
-        }).ToList();
+        List<WorkoutSetDto> workoutSetDtos =
+            workoutSets.Select(x => new WorkoutSetDto
+            {
+                Id = x.Id,
+                SetNumber = x.SetNumber,
+                Weight = x.Weight,
+                RepetitionCount = x.RepetitionCount
+            }).ToList();
 
         return workoutSetDtos;
     }
+
     public async Task<UpdateWorkoutSetResult> UpdateWorkoutSetAsync(
         int workoutSetId,
         UpdateWorkoutSetDto dto)
     {
+        int userId = GetCurrentUserId();
+
         WorkoutSet? workoutSet =
-            await _workoutRepository.GetWorkoutSetAsync(workoutSetId);
+            await _workoutRepository.GetWorkoutSetAsync(
+                workoutSetId,
+                userId);
 
         if (workoutSet is null)
         {
@@ -294,13 +352,32 @@ public class WorkoutService:IWorkoutService
 
     public async Task<bool> DeleteWorkoutSetAsync(int workoutSetId)
     {
-        WorkoutSet? workoutSet = await _workoutRepository.GetWorkoutSetAsync(workoutSetId);
+        int userId = GetCurrentUserId();
+
+        WorkoutSet? workoutSet =
+            await _workoutRepository.GetWorkoutSetAsync(
+                workoutSetId,
+                userId);
+
         if (workoutSet is null)
         {
             return false;
         }
-        
+
         await _workoutRepository.DeleteWorkoutSetAsync(workoutSet);
+
         return true;
+    }
+
+    private int GetCurrentUserId()
+    {
+        int? userId = _currentUser.UserId;
+
+        if (userId is null)
+        {
+            throw new UnauthorizedAccessException("User not logged in");
+        }
+
+        return userId.Value;
     }
 }

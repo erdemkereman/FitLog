@@ -1,34 +1,43 @@
-﻿using FitLog.Api.Data;
+﻿
+using FitLog.Api.Data;
 using FitLog.Api.Entities;
 using FitLog.Api.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace FitLog.Api.Repositories;
 
-public class WorkoutRepository:IWorkoutRepository
+public class WorkoutRepository : IWorkoutRepository
 {
     private readonly FitLogDbContext _context;
+
     public WorkoutRepository(FitLogDbContext context)
     {
         _context = context;
     }
-    
+
     public Task WorkoutCreateAsync(Workout workout)
     {
         _context.Workouts.Add(workout);
         return _context.SaveChangesAsync();
     }
 
-    public async Task<List<Workout>> GetAllWorkoutsAsync()
+    public async Task<List<Workout>> GetAllWorkoutsAsync(int userId)
     {
-       List<Workout> workouts= await _context.Workouts.ToListAsync();
-       return workouts;
+        List<Workout> workouts = await _context.Workouts
+            .Where(x => x.UserId == userId)
+            .ToListAsync();
+
+        return workouts;
     }
 
-    public async Task<Workout?> GetWorkoutByIdAsync(int id)
+    public async Task<Workout?> GetWorkoutByIdAsync(
+        int id,
+        int userId)
     {
-        Workout? workout = await _context.Workouts.FindAsync(id);
-        return workout;
+        return await _context.Workouts
+            .FirstOrDefaultAsync(x =>
+                x.Id == id &&
+                x.UserId == userId);
     }
 
     public Task UpdateWorkoutAsync(Workout workout)
@@ -48,7 +57,7 @@ public class WorkoutRepository:IWorkoutRepository
         _context.WorkoutExercises.Add(workoutExercise);
         return _context.SaveChangesAsync();
     }
-    
+
     public async Task<bool> WorkoutExerciseExistsAsync(
         int workoutId,
         int exerciseId)
@@ -58,13 +67,16 @@ public class WorkoutRepository:IWorkoutRepository
             x.ExerciseId == exerciseId);
     }
 
-    public async Task<List<WorkoutExercise>> GetWorkoutExercisesAsync(int workoutId)
+    public async Task<List<WorkoutExercise>> GetWorkoutExercisesAsync(
+        int workoutId)
     {
-        List<WorkoutExercise> workoutExercises = await _context.WorkoutExercises.Where(x => x.WorkoutId == workoutId)
-            .Include(x => x.Exercise).ToListAsync();
-        
+        List<WorkoutExercise> workoutExercises =
+            await _context.WorkoutExercises
+                .Where(x => x.WorkoutId == workoutId)
+                .Include(x => x.Exercise)
+                .ToListAsync();
+
         return workoutExercises;
-        
     }
 
     public Task UpdateWorkoutExerciseAsync(WorkoutExercise workoutExercise)
@@ -72,19 +84,22 @@ public class WorkoutRepository:IWorkoutRepository
         _context.WorkoutExercises.Update(workoutExercise);
         return _context.SaveChangesAsync();
     }
+
     public async Task<WorkoutExercise?> GetWorkoutExerciseAsync(
-        int workoutId, int exerciseId)
+        int workoutId,
+        int exerciseId,
+        int userId)
     {
         return await _context.WorkoutExercises
             .FirstOrDefaultAsync(x =>
                 x.WorkoutId == workoutId &&
-                x.ExerciseId == exerciseId);
+                x.ExerciseId == exerciseId &&
+                x.Workout.UserId == userId);
     }
-    
+
     public Task DeleteWorkoutExerciseAsync(WorkoutExercise workoutExercise)
     {
         _context.WorkoutExercises.Remove(workoutExercise);
-
         return _context.SaveChangesAsync();
     }
 
@@ -94,24 +109,35 @@ public class WorkoutRepository:IWorkoutRepository
         return _context.SaveChangesAsync();
     }
 
-    public async Task<bool> WorkoutSetExistsAsync(int workoutExerciseId, int setNumber)
+    public async Task<bool> WorkoutSetExistsAsync(
+        int workoutExerciseId,
+        int setNumber)
     {
         return await _context.WorkoutSets.AnyAsync(x =>
             x.WorkoutExerciseId == workoutExerciseId &&
             x.SetNumber == setNumber);
     }
 
-    public async Task<List<WorkoutSet>> GetWorkoutSetsAsync(int workoutExerciseId)
+    public async Task<List<WorkoutSet>> GetWorkoutSetsAsync(
+        int workoutExerciseId)
     {
-        List<WorkoutSet> workoutSets = await _context.WorkoutSets.Where(x =>x.WorkoutExerciseId==workoutExerciseId).OrderBy(x=>x.SetNumber).ToListAsync();
-        return workoutSets;
+        List<WorkoutSet> workoutSets =
+            await _context.WorkoutSets
+                .Where(x => x.WorkoutExerciseId == workoutExerciseId)
+                .OrderBy(x => x.SetNumber)
+                .ToListAsync();
 
+        return workoutSets;
     }
 
-    public async Task<WorkoutSet?> GetWorkoutSetAsync(int workoutSetId)
+    public async Task<WorkoutSet?> GetWorkoutSetAsync(
+        int workoutSetId,
+        int userId)
     {
-        WorkoutSet? workoutSet = await _context.WorkoutSets.FindAsync(workoutSetId);
-        return workoutSet;
+        return await _context.WorkoutSets
+            .FirstOrDefaultAsync(x =>
+                x.Id == workoutSetId &&
+                x.WorkoutExercise.Workout.UserId == userId);
     }
 
     public Task UpdateWorkoutSetAsync(WorkoutSet workoutSet)
@@ -119,6 +145,7 @@ public class WorkoutRepository:IWorkoutRepository
         _context.WorkoutSets.Update(workoutSet);
         return _context.SaveChangesAsync();
     }
+
     public async Task<bool> WorkoutSetExistsForUpdateAsync(
         int workoutExerciseId,
         int setNumber,
@@ -135,10 +162,14 @@ public class WorkoutRepository:IWorkoutRepository
         _context.WorkoutSets.Remove(workoutSet);
         return _context.SaveChangesAsync();
     }
-    public async Task<Workout?> GetWorkoutWithExercisesAsync(int workoutId)
+
+    public async Task<Workout?> GetWorkoutWithExercisesAsync(
+        int workoutId, int userId)
     {
         return await _context.Workouts
             .Include(w => w.WorkoutExercises)
-            .FirstOrDefaultAsync(w => w.Id == workoutId);
+            .FirstOrDefaultAsync(w =>
+                w.Id == workoutId &&
+                w.UserId == userId);
     }
 }

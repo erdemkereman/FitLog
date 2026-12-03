@@ -21,7 +21,15 @@ public class FitLogDbContext : DbContext
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Username)
             .IsUnique();
+        
+        modelBuilder.Entity<User>()
+            .HasMany<Workout>(u=>u.Workouts)
+            .WithOne(w=>w.User)
+            .HasForeignKey(u=>u.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+            
     }
+    
     
     public DbSet<Exercise> Exercises { get; set; }
     public DbSet<Workout> Workouts { get; set; }
