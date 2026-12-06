@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FitLog.Api/FitLog.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FitLog.IntegrationTests/FitLog.IntegrationTests.csproj" />
+    <Project Path="tests/FitLog.UnitTests/FitLog.UnitTests.csproj" />
+  </Folder>
+</Solution>

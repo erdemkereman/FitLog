@@ -1,3 +1,4 @@
+
 using FitLog.Api.Data;
 using FitLog.Api.ExceptionHandling;
 using FitLog.Api.Interfaces;
@@ -10,38 +11,30 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
-
 builder.Services.AddControllers();
-
 
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 
-
 builder.Services.AddScoped<IWorkoutService, WorkoutService>();
 builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
-
 
 builder.Services.AddScoped<IWorkoutSessionService, WorkoutSessionService>();
 builder.Services.AddScoped<IWorkoutSessionRepository, WorkoutSessionRepository>();
 
-
 builder.Services.AddScoped<ISessionExerciseService, SessionExerciseService>();
 builder.Services.AddScoped<ISessionExerciseRepository, SessionExerciseRepository>();
-
 
 builder.Services.AddScoped<ISessionSetService, SessionSetService>();
 builder.Services.AddScoped<ISessionSetRepository, SessionSetRepository>();
 
-
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-
 
 builder.Services.AddOpenApi(options =>
 {
@@ -52,13 +45,10 @@ builder.Services.AddDbContext<FitLogDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-
 //builder.Services.AddOpenApi();
-
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
@@ -83,7 +73,6 @@ if (jwtKeyBytes.Length < 32)
     throw new InvalidOperationException(
         "JWT signing key must be at least 256 bits.");
 }
-
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -112,15 +101,11 @@ builder.Services
             };
     });
 
-
 builder.Services.AddAuthorization();
-
 
 var app = builder.Build();
 
-
 app.UseExceptionHandler();
-
 
 if (app.Environment.IsDevelopment())
 {
@@ -134,14 +119,14 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
-
 app.MapControllers();
 
-
 app.Run();
+
+
+public partial class Program { }
