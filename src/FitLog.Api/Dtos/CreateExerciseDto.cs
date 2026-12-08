@@ -20,5 +20,7 @@ public class CreateExerciseDto
     [MaxLength(50)]
     public string EquipmentType { get; set; } = string.Empty;
 
+    [Url]
+    [MaxLength(2048)]
     public string? TutorialUrl { get; set; }
 }

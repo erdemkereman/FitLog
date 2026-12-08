@@ -5,7 +5,10 @@ namespace FitLog.Api.Dtos.Auth;
 public class LoginRequestDto
 {
     [Required]
-    public string Identifier { get; set; }=string.Empty;
+    [MaxLength(254)]
+    public string Identifier { get; set; } = string.Empty;
+
     [Required]
-    public string Password { get; set; }=string.Empty;
+    [MaxLength(128)]
+    public string Password { get; set; } = string.Empty;
 }

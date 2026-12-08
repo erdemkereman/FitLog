@@ -4,16 +4,17 @@ namespace FitLog.Api.Dtos.Auth;
 
 public class RegisterRequestDto
 {
-    
     [Required]
-    [MinLength(3)]
+    [StringLength(50, MinimumLength = 3)]
+    [RegularExpression(@"^[a-zA-Z0-9_.]+$")]
     public string Username { get; set; } = string.Empty;
-    
+
     [Required]
     [EmailAddress]
-    public string Email { get; set; }= string.Empty;
-    
+    [MaxLength(254)]
+    public string Email { get; set; } = string.Empty;
+
     [Required]
-    [MinLength(8)]
-    public string Password { get; set; }= string.Empty;
+    [StringLength(128, MinimumLength = 8)]
+    public string Password { get; set; } = string.Empty;
 }

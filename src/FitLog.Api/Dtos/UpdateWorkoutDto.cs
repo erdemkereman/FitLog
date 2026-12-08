@@ -2,7 +2,7 @@
 
 namespace FitLog.Api.Dtos;
 
-public class UpdateWorkoutDto
+public class UpdateWorkoutDto : IValidatableObject
 {
     [Required]
     [StringLength(100, MinimumLength = 2)]
@@ -12,6 +12,16 @@ public class UpdateWorkoutDto
     [StringLength(100, MinimumLength = 2)]
     public string Description { get; set; } = string.Empty;
 
-    [Required]
     public DateTime WorkoutDate { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(
+        ValidationContext validationContext)
+    {
+        if (WorkoutDate == default)
+        {
+            yield return new ValidationResult(
+                "Workout date is required.",
+                new[] { nameof(WorkoutDate) });
+        }
+    }
 }
