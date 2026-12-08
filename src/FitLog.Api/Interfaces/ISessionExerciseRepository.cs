@@ -7,4 +7,6 @@ public interface ISessionExerciseRepository
     Task<bool> ExistsAsync(int sessionId, int exerciseId);
 
     Task AddAsync(SessionExercise sessionExercise);
+    
+  
 }

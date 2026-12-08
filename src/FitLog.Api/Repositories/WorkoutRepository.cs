@@ -1,5 +1,4 @@
-﻿
-using FitLog.Api.Data;
+﻿using FitLog.Api.Data;
 using FitLog.Api.Entities;
 using FitLog.Api.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -23,11 +22,10 @@ public class WorkoutRepository : IWorkoutRepository
 
     public async Task<List<Workout>> GetAllWorkoutsAsync(int userId)
     {
-        List<Workout> workouts = await _context.Workouts
+        return await _context.Workouts
+            .AsNoTracking()
             .Where(x => x.UserId == userId)
             .ToListAsync();
-
-        return workouts;
     }
 
     public async Task<Workout?> GetWorkoutByIdAsync(
@@ -70,13 +68,11 @@ public class WorkoutRepository : IWorkoutRepository
     public async Task<List<WorkoutExercise>> GetWorkoutExercisesAsync(
         int workoutId)
     {
-        List<WorkoutExercise> workoutExercises =
-            await _context.WorkoutExercises
-                .Where(x => x.WorkoutId == workoutId)
-                .Include(x => x.Exercise)
-                .ToListAsync();
-
-        return workoutExercises;
+        return await _context.WorkoutExercises
+            .AsNoTracking()
+            .Where(x => x.WorkoutId == workoutId)
+            .Include(x => x.Exercise)
+            .ToListAsync();
     }
 
     public Task UpdateWorkoutExerciseAsync(WorkoutExercise workoutExercise)
@@ -121,22 +117,24 @@ public class WorkoutRepository : IWorkoutRepository
     public async Task<List<WorkoutSet>> GetWorkoutSetsAsync(
         int workoutExerciseId)
     {
-        List<WorkoutSet> workoutSets =
-            await _context.WorkoutSets
-                .Where(x => x.WorkoutExerciseId == workoutExerciseId)
-                .OrderBy(x => x.SetNumber)
-                .ToListAsync();
-
-        return workoutSets;
+        return await _context.WorkoutSets
+            .AsNoTracking()
+            .Where(x => x.WorkoutExerciseId == workoutExerciseId)
+            .OrderBy(x => x.SetNumber)
+            .ToListAsync();
     }
 
     public async Task<WorkoutSet?> GetWorkoutSetAsync(
+        int workoutId,
+        int exerciseId,
         int workoutSetId,
         int userId)
     {
         return await _context.WorkoutSets
             .FirstOrDefaultAsync(x =>
                 x.Id == workoutSetId &&
+                x.WorkoutExercise.WorkoutId == workoutId &&
+                x.WorkoutExercise.ExerciseId == exerciseId &&
                 x.WorkoutExercise.Workout.UserId == userId);
     }
 
@@ -164,7 +162,8 @@ public class WorkoutRepository : IWorkoutRepository
     }
 
     public async Task<Workout?> GetWorkoutWithExercisesAsync(
-        int workoutId, int userId)
+        int workoutId,
+        int userId)
     {
         return await _context.Workouts
             .Include(w => w.WorkoutExercises)

@@ -38,6 +38,8 @@ public interface IWorkoutRepository
     Task<List<WorkoutSet>> GetWorkoutSetsAsync(int workoutExerciseId);
 
     Task<WorkoutSet?> GetWorkoutSetAsync(
+        int workoutId,
+        int exerciseId,
         int workoutSetId,
         int userId);
 

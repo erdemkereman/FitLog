@@ -1,11 +1,8 @@
-﻿
-using FitLog.Api.Data;
-using FitLog.Api.Dtos;
+﻿using FitLog.Api.Dtos;
 using FitLog.Api.Entities;
 using FitLog.Api.Enums;
 using FitLog.Api.Interfaces;
 using FitLog.Api.Services;
-using Microsoft.EntityFrameworkCore;
 using Moq;
 
 namespace FitLog.UnitTests.Services;
@@ -13,7 +10,6 @@ namespace FitLog.UnitTests.Services;
 [TestClass]
 public class SessionSetServiceTests
 {
-    private FitLogDbContext _context = null!;
     private Mock<ISessionSetRepository> _repository = null!;
     private Mock<ICurrentUserService> _userService = null!;
     private SessionSetService _service = null!;
@@ -21,12 +17,6 @@ public class SessionSetServiceTests
     [TestInitialize]
     public void Setup()
     {
-        var options = new DbContextOptionsBuilder<FitLogDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-
-        _context = new FitLogDbContext(options);
-
         _repository = new Mock<ISessionSetRepository>();
         _userService = new Mock<ICurrentUserService>();
 
@@ -34,26 +24,15 @@ public class SessionSetServiceTests
 
         _service = new SessionSetService(
             _repository.Object,
-            _context,
-            _userService.Object
-        );
+            _userService.Object);
     }
 
-    [TestCleanup]
-    public void Cleanup()
-    {
-        _context.Database.EnsureDeleted();
-        _context.Dispose();
-    }
-
-    private async Task SeedSessionExerciseAsync(
-        int userId = 2,
-        bool completed = false)
+    private void SetupSessionExercise(bool completed = false)
     {
         var workout = new Workout
         {
             Id = 1,
-            UserId = userId,
+            UserId = 2,
             Name = "Push Day",
             Description = "Chest and Triceps"
         };
@@ -85,9 +64,9 @@ public class SessionSetServiceTests
             Exercise = exercise
         };
 
-        _context.SessionExercises.Add(sessionExercise);
-
-        await _context.SaveChangesAsync();
+        _repository
+            .Setup(x => x.GetSessionExerciseAsync(10, 2))
+            .ReturnsAsync(sessionExercise);
     }
 
     private CreateSessionSetDto CreateValidDto()
@@ -103,7 +82,7 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_ValidData_ShouldAddSet()
     {
-        await SeedSessionExerciseAsync();
+        SetupSessionExercise();
 
         var dto = CreateValidDto();
 
@@ -113,6 +92,10 @@ public class SessionSetServiceTests
         var result = await _service.AddSessionSetAsync(10, dto);
 
         Assert.AreEqual(AddSessionSetResult.Success, result);
+
+        _repository.Verify(
+            x => x.GetSessionExerciseAsync(10, 2),
+            Times.Once());
 
         _repository.Verify(
             x => x.AddAsync(It.Is<SessionSet>(s =>
@@ -128,10 +111,18 @@ public class SessionSetServiceTests
     {
         var dto = CreateValidDto();
 
+        _repository
+            .Setup(x => x.GetSessionExerciseAsync(999, 2))
+            .ReturnsAsync((SessionExercise?)null);
+
         var result = await _service.AddSessionSetAsync(999, dto);
 
         Assert.AreEqual(
             AddSessionSetResult.SessionExerciseNotFound, result);
+
+        _repository.Verify(
+            x => x.GetSessionExerciseAsync(999, 2),
+            Times.Once());
 
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),
@@ -141,14 +132,20 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_OtherUsersSession_ShouldNotAdd()
     {
-        await SeedSessionExerciseAsync(userId: 3);
-
         var dto = CreateValidDto();
+
+        _repository
+            .Setup(x => x.GetSessionExerciseAsync(10, 2))
+            .ReturnsAsync((SessionExercise?)null);
 
         var result = await _service.AddSessionSetAsync(10, dto);
 
         Assert.AreEqual(
             AddSessionSetResult.SessionExerciseNotFound, result);
+
+        _repository.Verify(
+            x => x.GetSessionExerciseAsync(10, 2),
+            Times.Once());
 
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),
@@ -158,7 +155,7 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_CompletedSession_ShouldNotAdd()
     {
-        await SeedSessionExerciseAsync(completed: true);
+        SetupSessionExercise(completed: true);
 
         var dto = CreateValidDto();
 
@@ -175,14 +172,15 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_InvalidSetNumber_ShouldNotAdd()
     {
-        await SeedSessionExerciseAsync();
+        SetupSessionExercise();
 
         var dto = CreateValidDto();
         dto.SetNumber = 0;
 
         var result = await _service.AddSessionSetAsync(10, dto);
 
-        Assert.AreEqual(AddSessionSetResult.InvalidSetData, result);
+        Assert.AreEqual(
+            AddSessionSetResult.InvalidSetData, result);
 
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),
@@ -192,14 +190,15 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_NegativeWeight_ShouldNotAdd()
     {
-        await SeedSessionExerciseAsync();
+        SetupSessionExercise();
 
         var dto = CreateValidDto();
         dto.Weight = -10;
 
         var result = await _service.AddSessionSetAsync(10, dto);
 
-        Assert.AreEqual(AddSessionSetResult.InvalidSetData, result);
+        Assert.AreEqual(
+            AddSessionSetResult.InvalidSetData, result);
 
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),
@@ -209,14 +208,15 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_InvalidRepetitionCount_ShouldNotAdd()
     {
-        await SeedSessionExerciseAsync();
+        SetupSessionExercise();
 
         var dto = CreateValidDto();
         dto.RepetitionCount = 0;
 
         var result = await _service.AddSessionSetAsync(10, dto);
 
-        Assert.AreEqual(AddSessionSetResult.InvalidSetData, result);
+        Assert.AreEqual(
+            AddSessionSetResult.InvalidSetData, result);
 
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),
@@ -226,7 +226,7 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_AlreadyExists_ShouldNotAdd()
     {
-        await SeedSessionExerciseAsync();
+        SetupSessionExercise();
 
         var dto = CreateValidDto();
 
@@ -235,7 +235,8 @@ public class SessionSetServiceTests
 
         var result = await _service.AddSessionSetAsync(10, dto);
 
-        Assert.AreEqual(AddSessionSetResult.AlreadyExists, result);
+        Assert.AreEqual(
+            AddSessionSetResult.AlreadyExists, result);
 
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),
@@ -245,12 +246,18 @@ public class SessionSetServiceTests
     [TestMethod]
     public async Task AddSessionSetAsync_UnauthenticatedUser_ShouldThrow()
     {
-        _userService.Setup(x => x.UserId).Returns((int?)null);
+        _userService.Setup(x => x.UserId)
+            .Returns((int?)null);
 
         var dto = CreateValidDto();
 
         await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(
             () => _service.AddSessionSetAsync(10, dto));
+
+        _repository.Verify(
+            x => x.GetSessionExerciseAsync(
+                It.IsAny<int>(), It.IsAny<int>()),
+            Times.Never());
 
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),

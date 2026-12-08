@@ -14,16 +14,16 @@ public class SessionExerciseRepository : ISessionExerciseRepository
         _context = context;
     }
 
-    public async Task<bool> ExistsAsync(int sessionId, int exerciseId)
+    public Task<bool> ExistsAsync(int sessionId, int exerciseId)
     {
-        return await _context.SessionExercises.AnyAsync(x =>
+        return _context.SessionExercises.AnyAsync(x =>
             x.WorkoutSessionId == sessionId &&
             x.ExerciseId == exerciseId);
     }
 
-    public async Task AddAsync(SessionExercise sessionExercise)
+    public Task AddAsync(SessionExercise sessionExercise)
     {
-        await _context.SessionExercises.AddAsync(sessionExercise);
-        await _context.SaveChangesAsync();
+        _context.SessionExercises.Add(sessionExercise);
+        return _context.SaveChangesAsync();
     }
 }

@@ -5,35 +5,39 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FitLog.Api.Repositories;
 
-public class UserRepository:IUserRepository
+public class UserRepository : IUserRepository
 {
-    public FitLogDbContext _context;
+    private readonly FitLogDbContext _context;
+
     public UserRepository(FitLogDbContext context)
     {
         _context = context;
     }
 
-    public async Task<User?> GetByIdAsync(int id)
+    public Task<User?> GetByIdAsync(int id)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(x=>x.Id==id);
-        return user;
+        return _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id);
     }
 
-    public async Task<User?> GetByEmailAsync(string email)
+    public Task<User?> GetByEmailAsync(string email)
     {
-        var user=await _context.Users.FirstOrDefaultAsync(x=>x.Email==email);
-        return user;
+        return _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Email == email);
     }
 
-    public async Task<User?> GetByUsernameAsync(string username)
+    public Task<User?> GetByUsernameAsync(string username)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(x=>x.Username==username);
-        return user;
+        return _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Username == username);
     }
 
-    public async Task AddAsync(User user)
+    public Task AddAsync(User user)
     {
-        await _context.Users.AddAsync(user);
-        await _context.SaveChangesAsync();
+        _context.Users.Add(user);
+        return _context.SaveChangesAsync();
     }
 }

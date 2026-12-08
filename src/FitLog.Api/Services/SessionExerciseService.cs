@@ -1,28 +1,30 @@
-﻿using FitLog.Api.Data;
-using FitLog.Api.Dtos;
+﻿using FitLog.Api.Dtos;
 using FitLog.Api.Entities;
 using FitLog.Api.Enum;
 using FitLog.Api.Interfaces;
-using Microsoft.EntityFrameworkCore;
+
 
 namespace FitLog.Api.Services;
 
 public class SessionExerciseService : ISessionExerciseService
 {
-    private readonly FitLogDbContext _context;
+    private readonly IExerciseRepository _exerciseRepository;
+    private readonly IWorkoutSessionRepository _workoutSessionRepository;
     private readonly ISessionExerciseRepository _sessionExerciseRepository;
     private readonly ICurrentUserService _currentUser;
 
     public SessionExerciseService(
-        FitLogDbContext context,
         ISessionExerciseRepository sessionExerciseRepository,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        IExerciseRepository exerciseRepository,
+        IWorkoutSessionRepository workoutSessionRepository)
     {
-        _context = context;
         _sessionExerciseRepository = sessionExerciseRepository;
         _currentUser = currentUser;
+        _exerciseRepository = exerciseRepository;
+        _workoutSessionRepository = workoutSessionRepository;
     }
-
+    
     public async Task<AddSessionExerciseResult> AddSessionExerciseAsync(
         int sessionId,
         CreateSessionExerciseDto dto)
@@ -34,10 +36,8 @@ public class SessionExerciseService : ISessionExerciseService
             throw new UnauthorizedAccessException("User not logged in");
         }
 
-        var session = await _context.WorkoutSessions
-            .FirstOrDefaultAsync(x =>
-                x.Id == sessionId &&
-                x.Workout.UserId == currentUserId.Value);
+        var session = await _workoutSessionRepository
+            .GetWorkoutSessionByIdAsync(sessionId, currentUserId.Value);
 
         if (session == null)
             return AddSessionExerciseResult.SessionNotFound;
@@ -45,11 +45,13 @@ public class SessionExerciseService : ISessionExerciseService
         if (session.CompletedAt != null)
             return AddSessionExerciseResult.SessionAlreadyCompleted;
 
-        bool exerciseExists = await _context.Exercises
-            .AnyAsync(x => x.Id == dto.ExerciseId);
+        var exercise = await _exerciseRepository
+            .GetExerciseAsync(dto.ExerciseId);
 
-        if (!exerciseExists)
+        if (exercise == null)
+        {
             return AddSessionExerciseResult.ExerciseNotFound;
+        }
 
         bool alreadyExists = await _sessionExerciseRepository
             .ExistsAsync(sessionId, dto.ExerciseId);

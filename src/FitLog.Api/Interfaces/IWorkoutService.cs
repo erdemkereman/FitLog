@@ -36,8 +36,13 @@ public interface IWorkoutService
         int exerciseId);
 
     Task<UpdateWorkoutSetResult> UpdateWorkoutSetAsync(
+        int workoutId,
+        int exerciseId,
         int workoutSetId,
         UpdateWorkoutSetDto dto);
-    
-    Task<bool> DeleteWorkoutSetAsync(int workoutSetId);
+
+    Task<bool> DeleteWorkoutSetAsync(
+        int workoutId,
+        int exerciseId,
+        int workoutSetId);
 }

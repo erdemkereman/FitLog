@@ -1,9 +1,8 @@
-﻿using FitLog.Api.Data;
-using FitLog.Api.Dtos;
+﻿using FitLog.Api.Dtos;
 using FitLog.Api.Entities;
 using FitLog.Api.Enums;
 using FitLog.Api.Interfaces;
-using Microsoft.EntityFrameworkCore;
+
 
 
 namespace FitLog.Api.Services;
@@ -11,13 +10,11 @@ namespace FitLog.Api.Services;
 public class SessionSetService:ISessionSetService
 {
     private readonly ISessionSetRepository _repository;
-    private readonly FitLogDbContext  _context;
     private readonly ICurrentUserService _currentUser;
 
-    public SessionSetService(ISessionSetRepository  repository, FitLogDbContext context, ICurrentUserService currentUser)
+    public SessionSetService(ISessionSetRepository  repository, ICurrentUserService currentUser)
     {
         _repository = repository;
-        _context = context;
         _currentUser = currentUser;
     }
     
@@ -30,12 +27,8 @@ public class SessionSetService:ISessionSetService
             throw new UnauthorizedAccessException("User not logged in");
         }
         
-        var sessionExercise = await _context.SessionExercises
-            .Include(x => x.WorkoutSession)
-            .FirstOrDefaultAsync(x =>
-                x.Id == sessionExerciseId &&
-                x.WorkoutSession.Workout.UserId == userId.Value);
-            
+        var sessionExercise = await _repository
+            .GetSessionExerciseAsync(sessionExerciseId, userId.Value);
 
         if (sessionExercise == null)
         {

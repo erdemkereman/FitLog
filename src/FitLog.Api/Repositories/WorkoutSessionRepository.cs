@@ -1,5 +1,4 @@
-﻿
-using FitLog.Api.Data;
+﻿using FitLog.Api.Data;
 using FitLog.Api.Entities;
 using FitLog.Api.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +39,7 @@ public class WorkoutSessionRepository : IWorkoutSessionRepository
         int userId)
     {
         return _context.WorkoutSessions
+            .AsNoTracking()
             .Include(x => x.Workout)
             .Where(x =>
                 x.CompletedAt != null &&
@@ -51,7 +51,8 @@ public class WorkoutSessionRepository : IWorkoutSessionRepository
     public Task<WorkoutSession?> GetWorkoutSessionDetailAsync(
         int id, int userId)
     {
-        Task<WorkoutSession?> workoutSession = _context.WorkoutSessions
+        return _context.WorkoutSessions
+            .AsNoTracking()
             .Include(x => x.Workout)
             .Include(x => x.SessionExercises)
                 .ThenInclude(x => x.Exercise)
@@ -60,14 +61,13 @@ public class WorkoutSessionRepository : IWorkoutSessionRepository
             .FirstOrDefaultAsync(x =>
                 x.Id == id &&
                 x.Workout.UserId == userId);
-
-        return workoutSession;
     }
 
     public Task<SessionExercise?> GetPreviousExercisePerformanceAsync(
         int exerciseId, int userId)
     {
-        Task<SessionExercise?> sessionExercise = _context.SessionExercises
+        return _context.SessionExercises
+            .AsNoTracking()
             .Include(x => x.Exercise)
             .Include(x => x.SessionSets)
             .Include(x => x.WorkoutSession)
@@ -77,7 +77,5 @@ public class WorkoutSessionRepository : IWorkoutSessionRepository
                 x.WorkoutSession.Workout.UserId == userId)
             .OrderByDescending(x => x.WorkoutSession.CompletedAt)
             .FirstOrDefaultAsync();
-
-        return sessionExercise;
     }
 }

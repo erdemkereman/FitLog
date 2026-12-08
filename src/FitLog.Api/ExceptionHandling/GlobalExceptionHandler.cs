@@ -3,24 +3,57 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FitLog.Api.ExceptionHandling;
 
-public class GlobalExceptionHandler:IExceptionHandler
+public class GlobalExceptionHandler : IExceptionHandler
 {
-    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    private readonly ILogger<GlobalExceptionHandler> _logger;
+
+    public GlobalExceptionHandler(
+        ILogger<GlobalExceptionHandler> logger)
     {
-        ProblemDetails problemDetails = new ProblemDetails
+        _logger = logger;
+    }
+
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
+    {
+        var (statusCode, title, detail) = exception switch
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Title = "Internal Server Error",
-            Detail = "An unexpected error occurred."
+            UnauthorizedAccessException => (
+                StatusCodes.Status401Unauthorized,
+                "Unauthorized",
+                "Authentication is required."),
+
+            _ => (
+                StatusCodes.Status500InternalServerError,
+                "Internal Server Error",
+                "An unexpected error occurred.")
         };
-        httpContext.Response.StatusCode =
-            StatusCodes.Status500InternalServerError;
+
+        _logger.Log(
+            statusCode == StatusCodes.Status500InternalServerError
+                ? LogLevel.Error
+                : LogLevel.Warning,
+            exception,
+            "Request failed with status code {StatusCode}",
+            statusCode);
+
+        var problemDetails = new ProblemDetails
+        {
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
+            Instance = httpContext.Request.Path
+        };
+
+        httpContext.Response.StatusCode = statusCode;
 
         await httpContext.Response.WriteAsJsonAsync(
             problemDetails,
-            cancellationToken);
-
-        Console.WriteLine(exception);
+            options: null,
+            contentType: "application/problem+json",
+            cancellationToken: cancellationToken);
 
         return true;
     }

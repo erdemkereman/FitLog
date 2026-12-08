@@ -7,6 +7,7 @@ namespace FitLog.Api.Controllers;
 
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class ExercisesController: ControllerBase
 {    
@@ -17,7 +18,7 @@ public class ExercisesController: ControllerBase
         _exerciseService = exerciseService;
     }
     
-    [Authorize]
+    
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> CreateExercise(CreateExerciseDto dto)
@@ -26,7 +27,7 @@ public class ExercisesController: ControllerBase
         return Ok(dto); 
     }
 
-    [Authorize]
+   
     [HttpGet]
     public async Task<IActionResult> GetAllExercisesAsync()
     {
@@ -34,7 +35,7 @@ public class ExercisesController: ControllerBase
         return Ok(exercises);
     }
 
-    [Authorize]
+   
     [HttpGet("{id}")]
     public async Task<IActionResult> GetExerciseByIdAsync(int id)
     {
@@ -46,7 +47,7 @@ public class ExercisesController: ControllerBase
         return Ok(exerciseDto);
     }
     
-    [Authorize]
+   
     [Authorize(Roles = "Admin")]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateExerciseAsync([FromRoute] int id, [FromBody] UpdateExerciseDto dto)
@@ -61,7 +62,7 @@ public class ExercisesController: ControllerBase
         return NoContent();
     }
 
-    [Authorize]
+    
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteExerciseAsync(int id)

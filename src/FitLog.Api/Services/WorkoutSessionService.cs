@@ -112,14 +112,17 @@ public class WorkoutSessionService : IWorkoutSessionService
             await _workoutSessionRepository
                 .GetWorkoutSessionHistoryAsync(userId);
 
-        var history = workoutSessions.Select(x => new WorkoutSessionHistoryDto
-        {
-            Id = x.Id,
-            StartedAt = x.StartedAt,
-            CompletedAt = x.CompletedAt,
-            WorkoutName = x.Workout.Name,
-            DurationMinutes = (x.CompletedAt.Value - x.StartedAt).TotalMinutes
-        }).ToList();
+        var history = workoutSessions
+            .Where(x => x.CompletedAt.HasValue)
+            .Select(x => new WorkoutSessionHistoryDto
+            {
+                Id = x.Id,
+                StartedAt = x.StartedAt,
+                CompletedAt = x.CompletedAt,
+                WorkoutName = x.Workout.Name,
+                DurationMinutes =
+                    (x.CompletedAt!.Value - x.StartedAt).TotalMinutes
+            }).ToList();
 
         return history;
     }
@@ -184,7 +187,8 @@ public class WorkoutSessionService : IWorkoutSessionService
         var sessionExercise = await _workoutSessionRepository
             .GetPreviousExercisePerformanceAsync(exerciseId, userId);
 
-        if (sessionExercise is null)
+        if (sessionExercise is null ||
+            sessionExercise.WorkoutSession.CompletedAt is not DateTime completedAt)
         {
             return null;
         }
@@ -192,7 +196,7 @@ public class WorkoutSessionService : IWorkoutSessionService
         var result = new PreviousExercisePerformanceDto
         {
             ExerciseName = sessionExercise.Exercise.Name,
-            LastWorkoutDate = sessionExercise.WorkoutSession.CompletedAt.Value,
+            LastWorkoutDate = completedAt,
 
             SessionSetDetails = sessionExercise.SessionSets
                 .Select(x => new SessionSetDetailDto

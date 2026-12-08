@@ -1,5 +1,4 @@
-﻿
-using FitLog.Api.Dtos;
+﻿using FitLog.Api.Dtos;
 using FitLog.Api.Entities;
 using FitLog.Api.Enum;
 using FitLog.Api.Interfaces;
@@ -315,6 +314,8 @@ public class WorkoutService : IWorkoutService
     }
 
     public async Task<UpdateWorkoutSetResult> UpdateWorkoutSetAsync(
+        int workoutId,
+        int exerciseId,
         int workoutSetId,
         UpdateWorkoutSetDto dto)
     {
@@ -322,6 +323,8 @@ public class WorkoutService : IWorkoutService
 
         WorkoutSet? workoutSet =
             await _workoutRepository.GetWorkoutSetAsync(
+                workoutId,
+                exerciseId,
                 workoutSetId,
                 userId);
 
@@ -350,12 +353,17 @@ public class WorkoutService : IWorkoutService
         return UpdateWorkoutSetResult.Success;
     }
 
-    public async Task<bool> DeleteWorkoutSetAsync(int workoutSetId)
+    public async Task<bool> DeleteWorkoutSetAsync(
+        int workoutId,
+        int exerciseId,
+        int workoutSetId)
     {
         int userId = GetCurrentUserId();
 
         WorkoutSet? workoutSet =
             await _workoutRepository.GetWorkoutSetAsync(
+                workoutId,
+                exerciseId,
                 workoutSetId,
                 userId);
 

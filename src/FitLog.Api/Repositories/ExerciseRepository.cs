@@ -8,27 +8,28 @@ namespace FitLog.Api.Repositories;
 public class ExerciseRepository : IExerciseRepository
 {
     private readonly FitLogDbContext _context;
+
     public ExerciseRepository(FitLogDbContext context)
     {
         _context = context;
     }
-    
-    public async Task CreateExerciseAsync(Exercise exercise)
-    { 
+
+    public Task CreateExerciseAsync(Exercise exercise)
+    {
         _context.Exercises.Add(exercise);
-       await _context.SaveChangesAsync();
+        return _context.SaveChangesAsync();
     }
 
-    public async Task<List<Exercise>> GetAllExercisesAsync()
+    public Task<List<Exercise>> GetAllExercisesAsync()
     {
-        List<Exercise> exercises= await _context.Exercises.ToListAsync();
-        return exercises;
+        return _context.Exercises
+            .AsNoTracking()
+            .ToListAsync();
     }
 
     public async Task<Exercise?> GetExerciseAsync(int id)
     {
-        Exercise? exercise= await _context.Exercises.FindAsync(id);
-        return exercise;
+        return await _context.Exercises.FindAsync(id);
     }
 
     public Task UpdateExerciseAsync(Exercise exercise)
