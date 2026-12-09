@@ -39,6 +39,8 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddOpenApi(options =>
 {
+    options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_0;
+
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
 });
 
