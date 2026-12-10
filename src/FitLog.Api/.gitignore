@@ -10,3 +10,8 @@ obj/
 appsettings.Development.json
 appsettings.Local.json
 *.zip
+
+# Environment variables
+.env
+.env.*
+!.env.example
