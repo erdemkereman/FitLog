@@ -40,7 +40,9 @@ public class FitLogWebApplicationFactory
                     ["Jwt:Key"] = JwtKey,
                     ["Jwt:Issuer"] = JwtIssuer,
                     ["Jwt:Audience"] = JwtAudience,
-                    ["Jwt:ExpireMinutes"] = "60"
+                    ["Jwt:ExpireMinutes"] = "60",
+                    ["ConnectionStrings:DefaultConnection"] =
+                        "Server=localhost;Database=FitLogTest;Trusted_Connection=True;"
                 });
         });
 
