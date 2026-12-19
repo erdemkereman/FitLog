@@ -127,6 +127,8 @@ public class SessionSetServiceTests
         _repository.Verify(
             x => x.AddAsync(It.IsAny<SessionSet>()),
             Times.Never());
+        
+        Assert.Fail("Intentional CI failure test");
     }
 
     [TestMethod]
