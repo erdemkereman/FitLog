@@ -484,3 +484,13 @@ $RECYCLE.BIN/
 .env.*
 !.env.example
 /efbundle
+/artifacts/
+/mobile/node_modules/
+/mobile/.expo/
+/mobile/dist/
+/mobile/ios/
+/mobile/android/
+!/deploy/.env.production.example
+!/mobile/.env.example
+
+!/deploy/.env.migration.example

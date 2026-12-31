@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "FitLog",
+    "slug": "fitlog-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "fitlog",
+    "userInterfaceStyle": "dark",
+    "plugins": ["expo-router"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.erdemkereman.fitlog"
+    },
+    "android": {
+      "package": "com.erdemkereman.fitlog"
+    }
+  }
+}

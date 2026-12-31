@@ -1,0 +1,73 @@
+name: fitlog-prod
+
+services:
+  api:
+    image: ${FITLOG_IMAGE:?Release manifest required}
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__Key: ${JWT_KEY:?Required}
+      ConnectionStrings__DefaultConnection: ${FITLOG_CONNECTION_STRING:?Required}
+      AllowedHosts: "${FITLOG_DOMAIN:?Required};localhost;127.0.0.1;api"
+      Proxy__KnownAddress: 172.30.83.2
+      Logging__UseJsonConsole: "true"
+    expose:
+      - "8080"
+    networks:
+      - web
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      FITLOG_DOMAIN: ${FITLOG_DOMAIN:?Required}
+      ACME_EMAIL: ${ACME_EMAIL:?Required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      web:
+        ipv4_address: 172.30.83.2
+    security_opt:
+      - no-new-privileges:true
+    logging: *logs
+
+  migrate:
+    profiles: ["migration"]
+    image: ${FITLOG_MIGRATION_IMAGE:?Release manifest required}
+    environment:
+      ConnectionStrings__DefaultConnection: ${FITLOG_MIGRATION_CONNECTION_STRING:-}
+      # Program validates a JWT key during EF design-time startup.
+      # This isolated one-shot process never serves requests or signs tokens.
+      Jwt__Key: "Zml0bG9nLWJ1aWxkLW9ubHktcGxhY2Vob2xkZXIta2V5LTMyLWJ5dGVz"
+    networks:
+      - web
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logs
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.83.0/24
+
+volumes:
+  caddy_data:
+  caddy_config:
