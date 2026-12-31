@@ -1,0 +1,9 @@
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
+WORKDIR /app
+LABEL org.opencontainers.image.source="https://github.com/erdemkereman/FitLog"
+COPY efbundle appsettings.json appsettings.Production.json ./
+RUN chmod 755 efbundle
+ENV ASPNETCORE_ENVIRONMENT=Production
+ENV DOTNET_ENVIRONMENT=Production
+USER $APP_UID
+ENTRYPOINT ["./efbundle"]

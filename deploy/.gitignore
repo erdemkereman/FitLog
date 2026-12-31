@@ -1,0 +1,7 @@
+.env
+migration.env
+monitor.env
+state/
+*.bak
+*.pem
+*.key

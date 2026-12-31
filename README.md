@@ -1,4 +1,4 @@
-\## Docker Deployment (Local)
+## Docker Deployment (Local)
 
 
 
@@ -6,19 +6,19 @@ FitLog API and SQL Server can run together using Docker Compose.
 
 
 
-\### Prerequisites
+### Prerequisites
 
 
 
-\- Docker Desktop
+- Docker Desktop
 
-\- Docker Compose
+- Docker Compose
 
-\- .NET 10 SDK and EF Core CLI for migration bundle generation
+- .NET 10 SDK and EF Core CLI for migration bundle generation
 
 
 
-\### Configuration
+### Configuration
 
 
 
@@ -26,7 +26,7 @@ Copy `.env.example` to `.env` and configure the JWT signing key, SQL Server pass
 
 
 
-\### Start the application
+### Start the application
 
 
 
@@ -38,7 +38,7 @@ docker compose up -d --build
 
 
 
-\### Database migrations
+### Database migrations
 
 
 
@@ -46,7 +46,7 @@ For a new database, generate and apply the EF Core Migration Bundle before using
 
 
 
-\### API address
+### API address
 
 
 
@@ -54,7 +54,7 @@ For a new database, generate and apply the EF Core Migration Bundle before using
 
 
 
-\### Stop the application
+### Stop the application
 
 
 
@@ -72,3 +72,6 @@ Database records are persisted using the external `fitlog-sql-data` Docker volum
 
 This configuration is intended for local development and testing. Production deployment requires additional security configuration.
 
+## CI/CD, production ve mobil altyapı (FIT-053–060)
+
+[Kurulum ve teslim rehberi (Türkçe)](docs/FIT-053-060.md). Mevcut local Docker Compose akışı korunur. Production yapılandırması ayrıdır; VPS, domain, registry ve gerçek SQL Server doğrulaması gerekir.

@@ -1,4 +1,9 @@
+using System.Net;
 using System.Threading.RateLimiting;
+using FitLog.Api.Health;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using FitLog.Api.Data;
 using FitLog.Api.ExceptionHandling;
 using FitLog.Api.Interfaces;
@@ -57,6 +62,39 @@ builder.Services.AddDbContext<FitLogDbContext>(options =>
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"],
+        timeout: TimeSpan.FromSeconds(5));
+
+var proxyAddress = builder.Configuration["Proxy:KnownAddress"];
+if (!string.IsNullOrWhiteSpace(proxyAddress))
+{
+    if (!IPAddress.TryParse(proxyAddress, out var knownProxy))
+        throw new InvalidOperationException("Proxy:KnownAddress must be a valid IP address.");
+
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.KnownProxies.Add(knownProxy);
+        if (knownProxy.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+            options.KnownProxies.Add(knownProxy.MapToIPv6());
+        options.ForwardLimit = 1;
+    });
+}
+
+if (builder.Configuration.GetValue<bool>("Logging:UseJsonConsole"))
+{
+    builder.Logging.ClearProviders();
+    builder.Logging.AddJsonConsole(options =>
+    {
+        options.IncludeScopes = true;
+        options.UseUtcTimestamp = true;
+        options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    });
+}
 
 
 
@@ -151,6 +189,9 @@ var app = builder.Build();
 
 
 
+if (!string.IsNullOrWhiteSpace(proxyAddress))
+    app.UseForwardedHeaders();
+
 app.UseExceptionHandler();
 
 
@@ -169,7 +210,10 @@ if (app.Environment.IsDevelopment())
 
 
 
-app.UseHttpsRedirection();
+// Caddy owns HTTP-to-HTTPS redirection in production. Keep the original
+// development behavior when no trusted proxy is configured.
+if (string.IsNullOrWhiteSpace(proxyAddress))
+    app.UseHttpsRedirection();
 
 app.UseRouting();
 
@@ -180,6 +224,22 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+}).AllowAnonymous();
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status503ServiceUnavailable,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    }
+}).AllowAnonymous();
 
 app.Run();
 

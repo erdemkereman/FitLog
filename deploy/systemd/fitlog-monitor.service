@@ -1,0 +1,15 @@
+[Unit]
+Description=FitLog HTTPS health and resource monitoring
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=fitlog
+Group=fitlog
+SupplementaryGroups=docker
+WorkingDirectory=/opt/fitlog
+EnvironmentFile=-/opt/fitlog/monitor.env
+ExecStart=/usr/bin/bash /opt/fitlog/scripts/monitor.sh
+TimeoutStartSec=90
+NoNewPrivileges=true

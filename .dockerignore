@@ -9,3 +9,10 @@
 **/appsettings.Local.json
 tests/
 **/*.zip
+artifacts/
+mobile/
+deploy/
+docs/
+**/node_modules/
+**/.expo/
+**/efbundle*
