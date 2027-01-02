@@ -30,7 +30,8 @@ public class WorkoutService : IWorkoutService
             UserId = userId,
             Name = dto.Name,
             Description = dto.Description,
-            WorkoutDate = dto.WorkoutDate
+            WorkoutDate = dto.WorkoutDate,
+            CreatedAt = DateTime.UtcNow,
         };
 
         await _workoutRepository.WorkoutCreateAsync(workout);
