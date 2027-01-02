@@ -127,6 +127,20 @@ public class WorkoutSessionService : IWorkoutSessionService
         return history;
     }
 
+    public async Task<List<WorkoutSessionHistoryDto>> GetActiveWorkoutSessionsAsync()
+    {
+        int userId = GetCurrentId();
+        var sessions = await _workoutSessionRepository.GetActiveWorkoutSessionsAsync(userId);
+        return sessions.Select(x => new WorkoutSessionHistoryDto
+        {
+            Id = x.Id,
+            WorkoutName = x.Workout.Name,
+            StartedAt = x.StartedAt,
+            CompletedAt = null,
+            DurationMinutes = null
+        }).ToList();
+    }
+
     public async Task<WorkoutSessionDetailDto?> GetWorkoutSessionDetailAsync(
         int id)
     {

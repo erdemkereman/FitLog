@@ -101,5 +101,5 @@ export function createApiClient(rawBaseUrl: string | undefined, options: ClientO
     }
   }
 
-  return { baseUrl, getJson, checkHealth };
+  return { baseUrl, request, getJson, checkHealth };
 }

@@ -12,6 +12,7 @@ public interface IWorkoutSessionService
     
     Task<CompleteWorkoutSessionResult> CompleteWorkoutSessionAsync(int id);
     Task<List<WorkoutSessionHistoryDto>> GetWorkoutSessionHistoryAsync();
+    Task<List<WorkoutSessionHistoryDto>> GetActiveWorkoutSessionsAsync();
     Task<WorkoutSessionDetailDto?> GetWorkoutSessionDetailAsync(int id);
     Task<PreviousExercisePerformanceDto?> GetPreviousExercisePerformanceAsync(int exerciseId);
 }

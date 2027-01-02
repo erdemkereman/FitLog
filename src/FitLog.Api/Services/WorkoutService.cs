@@ -34,6 +34,7 @@ public class WorkoutService : IWorkoutService
         };
 
         await _workoutRepository.WorkoutCreateAsync(workout);
+        dto.Id = workout.Id;
     }
 
     public async Task<List<WorkoutDto>> GetAllWorkoutsAsync()
@@ -45,6 +46,7 @@ public class WorkoutService : IWorkoutService
 
         List<WorkoutDto> workoutDtos = workouts.Select(p => new WorkoutDto
         {
+            Id = p.Id,
             Name = p.Name,
             Description = p.Description,
             WorkoutDate = p.WorkoutDate
@@ -67,6 +69,7 @@ public class WorkoutService : IWorkoutService
 
         WorkoutDto workoutDto = new WorkoutDto
         {
+            Id = workout.Id,
             Name = workout.Name,
             Description = workout.Description,
             WorkoutDate = workout.WorkoutDate
