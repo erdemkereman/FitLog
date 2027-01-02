@@ -48,6 +48,16 @@ public class WorkoutSessionRepository : IWorkoutSessionRepository
             .ToListAsync();
     }
 
+    public Task<List<WorkoutSession>> GetActiveWorkoutSessionsAsync(int userId)
+    {
+        return _context.WorkoutSessions
+            .AsNoTracking()
+            .Include(x => x.Workout)
+            .Where(x => x.CompletedAt == null && x.Workout.UserId == userId)
+            .OrderByDescending(x => x.StartedAt)
+            .ToListAsync();
+    }
+
     public Task<WorkoutSession?> GetWorkoutSessionDetailAsync(
         int id, int userId)
     {

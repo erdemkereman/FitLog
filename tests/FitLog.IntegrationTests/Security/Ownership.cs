@@ -225,6 +225,7 @@ public class OwnershipTests
         Assert.IsNotNull(workouts);
         Assert.AreEqual(1, workouts.Count);
         Assert.AreEqual("User A Workout", workouts[0].Name);
+        Assert.AreEqual(_workoutAId, workouts[0].Id);
     }
 
     [TestMethod]
@@ -244,6 +245,7 @@ public class OwnershipTests
         Assert.IsNotNull(workouts);
         Assert.AreEqual(1, workouts.Count);
         Assert.AreEqual("User B Workout", workouts[0].Name);
+        Assert.AreEqual(_workoutBId, workouts[0].Id);
     }
 
     [TestMethod]
@@ -300,6 +302,44 @@ public class OwnershipTests
         Assert.AreEqual(
             HttpStatusCode.NotFound,
             response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task ActiveSessions_ShouldReturnOnlyOwnUnfinishedSessions()
+    {
+        var response = await _client.GetAsync(SessionUrl + "/active");
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var sessions = await response.Content.ReadFromJsonAsync<List<WorkoutSessionHistoryDto>>();
+        Assert.IsNotNull(sessions);
+        Assert.AreEqual(1, sessions.Count);
+        Assert.AreEqual(_sessionAId, sessions[0].Id);
+        Assert.IsNull(sessions[0].CompletedAt);
+
+        var complete = await _client.PatchAsync($"{SessionUrl}/{_sessionAId}/complete", null);
+        Assert.AreEqual(HttpStatusCode.OK, complete.StatusCode);
+        var remaining = await _client.GetFromJsonAsync<List<WorkoutSessionHistoryDto>>(SessionUrl + "/active");
+        Assert.IsNotNull(remaining);
+        Assert.AreEqual(0, remaining.Count);
+    }
+
+    [TestMethod]
+    public async Task CreateWorkout_ShouldReturnPersistedId_NotClientId()
+    {
+        var response = await _client.PostAsJsonAsync(WorkoutUrl, new WorkoutDto
+        {
+            Id = _workoutBId,
+            Name = "New Workout",
+            Description = "New program",
+            WorkoutDate = DateTime.UtcNow
+        });
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var workout = await response.Content.ReadFromJsonAsync<WorkoutDto>();
+        Assert.IsNotNull(workout);
+        Assert.IsTrue(workout.Id > 0);
+        Assert.AreNotEqual(_workoutBId, workout.Id);
+        var detail = await _client.GetFromJsonAsync<WorkoutDto>($"{WorkoutUrl}/{workout.Id}");
+        Assert.IsNotNull(detail);
+        Assert.AreEqual(workout.Id, detail.Id);
     }
 
     [TestMethod]

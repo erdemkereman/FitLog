@@ -16,6 +16,8 @@ public interface IWorkoutSessionRepository
     Task<List<WorkoutSession>> GetWorkoutSessionHistoryAsync(
         int userId);
 
+    Task<List<WorkoutSession>> GetActiveWorkoutSessionsAsync(int userId);
+
     Task<WorkoutSession?> GetWorkoutSessionDetailAsync(
         int id, int userId);
 

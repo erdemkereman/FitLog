@@ -121,6 +121,16 @@ public class WorkoutSessionController : ControllerBase
         return Ok(history);
     }
 
+    /// <summary>Returns unfinished workout sessions belonging to the authenticated user.</summary>
+    [Authorize]
+    [HttpGet("active")]
+    [ProducesResponseType(typeof(List<WorkoutSessionHistoryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetActiveWorkoutSessions()
+    {
+        return Ok(await _workoutSessionService.GetActiveWorkoutSessionsAsync());
+    }
+
     /// <summary>
     /// Returns detailed information about a workout session.
     /// </summary>
