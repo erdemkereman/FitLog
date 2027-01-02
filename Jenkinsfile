@@ -60,8 +60,8 @@ pipeline {
             }
         }
 
-        stage('Migration artifact') {
-            when { branch 'main' }
+      stage('Migration artifact') {
+          when { not { changeRequest() } }
             steps {
                 sh 'bash scripts/build-migration.sh'
                 sh '''

@@ -18,6 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+
+
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 
@@ -38,8 +40,9 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
 builder.Services.AddHttpContextAccessor();
-
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+
 
 builder.Services.AddOpenApi(options =>
 {
@@ -48,46 +51,93 @@ builder.Services.AddOpenApi(options =>
     options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
 });
 
+
+
+var dbProvider = builder.Configuration["Database:Provider"]
+    ?? "SqlServer";
+
+var connectionStringName = dbProvider switch
+{
+    "SqlServer" => "DefaultConnection",
+    "PostgreSql" => "PostgresConnection",
+    _ => throw new InvalidOperationException(
+        "Unsupported database provider.")
+};
+
 var connectionString = builder.Configuration
-    .GetConnectionString("DefaultConnection");
+    .GetConnectionString(connectionStringName);
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
-        "Database connection string is missing.");
+        $"Missing connection string: {connectionStringName}");
 }
 
-builder.Services.AddDbContext<FitLogDbContext>(options =>
-    options.UseSqlServer(connectionString));
+switch (dbProvider)
+{
+    case "PostgreSql":
+        builder.Services
+            .AddDbContext<FitLogDbContext, PostgresFitLogDbContext>(
+                options => options.UseNpgsql(connectionString));
+        break;
+
+    case "SqlServer":
+        builder.Services.AddDbContext<FitLogDbContext>(
+            options => options.UseSqlServer(connectionString));
+        break;
+}
+
+
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
+
+
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"],
+    .AddCheck<DatabaseHealthCheck>(
+        "database",
+        tags: ["ready"],
         timeout: TimeSpan.FromSeconds(5));
 
+
+
 var proxyAddress = builder.Configuration["Proxy:KnownAddress"];
+
 if (!string.IsNullOrWhiteSpace(proxyAddress))
 {
     if (!IPAddress.TryParse(proxyAddress, out var knownProxy))
-        throw new InvalidOperationException("Proxy:KnownAddress must be a valid IP address.");
+    {
+        throw new InvalidOperationException(
+            "Proxy:KnownAddress must be a valid IP address.");
+    }
 
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
-        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardedHeaders =
+            ForwardedHeaders.XForwardedFor |
+            ForwardedHeaders.XForwardedProto;
+
         options.KnownIPNetworks.Clear();
         options.KnownProxies.Clear();
         options.KnownProxies.Add(knownProxy);
-        if (knownProxy.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+
+        if (knownProxy.AddressFamily ==
+            System.Net.Sockets.AddressFamily.InterNetwork)
+        {
             options.KnownProxies.Add(knownProxy.MapToIPv6());
+        }
+
         options.ForwardLimit = 1;
     });
 }
 
+
+
 if (builder.Configuration.GetValue<bool>("Logging:UseJsonConsole"))
 {
     builder.Logging.ClearProviders();
+
     builder.Logging.AddJsonConsole(options =>
     {
         options.IncludeScopes = true;
@@ -95,8 +145,6 @@ if (builder.Configuration.GetValue<bool>("Logging:UseJsonConsole"))
         options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
     });
 }
-
-
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
@@ -190,11 +238,11 @@ var app = builder.Build();
 
 
 if (!string.IsNullOrWhiteSpace(proxyAddress))
+{
     app.UseForwardedHeaders();
+}
 
 app.UseExceptionHandler();
-
-
 
 if (app.Environment.IsDevelopment())
 {
@@ -208,31 +256,29 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-
-
-// Caddy owns HTTP-to-HTTPS redirection in production. Keep the original
-// development behavior when no trusted proxy is configured.
 if (string.IsNullOrWhiteSpace(proxyAddress))
+{
     app.UseHttpsRedirection();
+}
 
 app.UseRouting();
-
 app.UseRateLimiter();
-
 app.UseAuthentication();
-
 app.UseAuthorization();
 
 app.MapControllers();
+
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
 }).AllowAnonymous();
 
+
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready"),
+
     ResultStatusCodes =
     {
         [HealthStatus.Healthy] = StatusCodes.Status200OK,
