@@ -14,6 +14,8 @@ type ClientOptions = {
   allowInsecureHttp?: boolean;
   timeoutMs?: number;
   fetcher?: typeof fetch;
+  // Opt in for deployments that may sleep between requests.
+  readiness?: { maxWaitMs?: number; retryDelayMs?: number; cacheMs?: number };
 };
 
 type RequestOptions = {
@@ -48,8 +50,18 @@ export function normalizeBaseUrl(raw: string | undefined, allowHttp = false): st
 export function createApiClient(rawBaseUrl: string | undefined, options: ClientOptions = {}) {
   const baseUrl = normalizeBaseUrl(rawBaseUrl, options.allowInsecureHttp);
   const fetcher = options.fetcher ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 8000;
+  let readyAt: number | undefined;
+  let warming: Promise<void> | undefined;
 
-  async function request(path: string, requestOptions: RequestOptions = {}): Promise<string> {
+  function transient(error: unknown): boolean {
+    return error instanceof ApiError && (
+      error.kind === 'network' || error.kind === 'timeout' ||
+      error.status === 502 || error.status === 503 || error.status === 504
+    );
+  }
+
+  async function send(path: string, requestOptions: RequestOptions = {}, healthProbe = false, limitMs = timeoutMs): Promise<string> {
     if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
       throw new ApiError('config', 'API yolu göreli ve güvenli olmalı.');
     }
@@ -58,9 +70,11 @@ export function createApiClient(rawBaseUrl: string | undefined, options: ClientO
     if ((requestOptions.token || requestOptions.body !== undefined || (requestOptions.method && requestOptions.method !== 'GET')) && !baseUrl.startsWith('https:')) {
       throw new ApiError('config', 'Kimlik bilgileri yalnızca HTTPS üzerinden gönderilebilir.');
     }
+    // Probe before the business request; never replay a write after a timeout.
+    if (options.readiness && !healthProbe) await waitUntilReady();
     const controller = new AbortController();
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, options.timeoutMs ?? 8000);
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, limitMs);
     const headers: Record<string, string> = { Accept: 'application/json, text/plain' };
     if (requestOptions.token) headers.Authorization = 'Bearer ' + requestOptions.token;
     if (requestOptions.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -77,12 +91,17 @@ export function createApiClient(rawBaseUrl: string | undefined, options: ClientO
       }
       return await response.text();
     } catch (error) {
-      if (timedOut) throw new ApiError('timeout', 'Sunucu yanıt vermedi.');
-      if (error instanceof ApiError) throw error;
-      throw new ApiError('network', 'Sunucuya bağlanılamadı.');
+      const failure = timedOut ? new ApiError('timeout', 'Sunucu yanıt vermedi.') :
+        error instanceof ApiError ? error : new ApiError('network', 'Sunucuya bağlanılamadı.');
+      if (!healthProbe && transient(failure)) readyAt = undefined;
+      throw failure;
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  function request(path: string, requestOptions?: RequestOptions): Promise<string> {
+    return send(path, requestOptions);
   }
 
   async function getJson<T>(path: string, requestOptions?: RequestOptions): Promise<T> {
@@ -94,12 +113,40 @@ export function createApiClient(rawBaseUrl: string | undefined, options: ClientO
     }
   }
 
-  async function checkHealth(kind: 'live' | 'ready'): Promise<void> {
-    const body = await request('/health/' + kind);
+  async function probeHealth(kind: 'live' | 'ready', limitMs = timeoutMs): Promise<void> {
+    const body = await send('/health/' + kind, {}, true, limitMs);
     if (body.trim() !== 'Healthy') {
       throw new ApiError('response', 'Sağlık kontrolü beklenen yanıtı döndürmedi.');
     }
   }
 
-  return { baseUrl, request, getJson, checkHealth };
+  function checkHealth(kind: 'live' | 'ready'): Promise<void> {
+    return probeHealth(kind);
+  }
+
+  async function warmUp(): Promise<void> {
+    const deadline = Date.now() + (options.readiness?.maxWaitMs ?? 90000);
+    const retryDelayMs = options.readiness?.retryDelayMs ?? 2500;
+    while (Date.now() < deadline) {
+      try {
+        await probeHealth('ready', Math.min(timeoutMs, Math.max(1, deadline - Date.now())));
+        readyAt = Date.now();
+        return;
+      } catch (error) {
+        if (!transient(error)) throw error;
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) break;
+        await new Promise<void>(resolve => setTimeout(resolve, Math.min(retryDelayMs, remaining)));
+      }
+    }
+    throw new ApiError('timeout', 'Sunucu hazırlanamadı. Bağlantını kontrol edip tekrar dene.');
+  }
+
+  async function waitUntilReady(): Promise<void> {
+    if (readyAt !== undefined && Date.now() - readyAt < (options.readiness?.cacheMs ?? 60000)) return;
+    if (!warming) warming = warmUp().finally(() => { warming = undefined; });
+    await warming;
+  }
+
+  return { baseUrl, request, getJson, checkHealth, waitUntilReady };
 }

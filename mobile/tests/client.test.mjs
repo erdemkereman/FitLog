@@ -54,3 +54,58 @@ test('network and timeouts are reported without exposing raw errors', async () =
   } });
   await assert.rejects(hanging.checkHealth('live'), { kind: 'timeout' });
 });
+
+
+test('waits for readiness before submitting a write, never sends its credentials to health', async () => {
+  const calls = [];
+  let probes = 0;
+  const client = createApiClient('https://fitlog.example.net', {
+    readiness: { maxWaitMs: 1000, retryDelayMs: 1 },
+    fetcher: async (url, options) => {
+      calls.push([new URL(url).pathname, options.method, options.headers.Authorization]);
+      if (url.endsWith('/health/ready')) return ++probes === 1 ? new Response('Unhealthy', { status: 503 }) : new Response('Healthy');
+      return new Response(null, { status: 204 });
+    },
+  });
+  await client.request('/api/Workout', { method: 'POST', token: 'sample-token', body: { name: 'Test' } });
+  assert.deepEqual(calls, [['/health/ready', 'GET', undefined], ['/health/ready', 'GET', undefined], ['/api/Workout', 'POST', 'Bearer sample-token']]);
+});
+
+test('concurrent and recent API calls share readiness; failed writes are never replayed', async () => {
+  let probes = 0;
+  let posts = 0;
+  const client = createApiClient('https://fitlog.example.net', {
+    readiness: { maxWaitMs: 1000, retryDelayMs: 1 },
+    fetcher: async (url, options) => {
+      if (url.endsWith('/health/ready')) { probes++; return new Response('Healthy'); }
+      if (options.method === 'POST') { posts++; return new Response('Unavailable', { status: 503 }); }
+      return Response.json([]);
+    },
+  });
+  await Promise.all([client.request('/api/Workout'), client.request('/api/Exercises')]);
+  await assert.rejects(client.request('/api/Workout', { method: 'POST' }), { status: 503 });
+  assert.equal(probes, 1);
+  assert.equal(posts, 1);
+  await client.request('/api/Workout');
+  assert.equal(probes, 2);
+});
+
+test('readiness stops after a bounded wait without sending a business request', async () => {
+  const calls = [];
+  const client = createApiClient('https://fitlog.example.net', {
+    readiness: { maxWaitMs: 25, retryDelayMs: 5 },
+    fetcher: async url => { calls.push(new URL(url).pathname); return new Response('Unhealthy', { status: 503 }); },
+  });
+  await assert.rejects(client.request('/api/Auth/login', { method: 'POST', body: {} }), { kind: 'timeout' });
+  assert.ok(calls.length > 0 && calls.every(path => path === '/health/ready'));
+});
+
+test('unexpected readiness errors fail fast without sending credentials', async () => {
+  const calls = [];
+  const client = createApiClient('https://fitlog.example.net', {
+    readiness: { maxWaitMs: 1000, retryDelayMs: 1 },
+    fetcher: async url => { calls.push(new URL(url).pathname); return new Response('not a health endpoint'); },
+  });
+  await assert.rejects(client.request('/api/Auth/login', { method: 'POST', body: {} }), { kind: 'response' });
+  assert.deepEqual(calls, ['/health/ready']);
+});

@@ -74,7 +74,9 @@ export function AuthGate() {
     await saveSession({ origin: client.baseUrl, token });
     currentToken.current = token; setNotice(''); setSession({ origin: client.baseUrl, token, user });
   }
-  if (checking) return <SafeAreaView style={s.container}><Loading /></SafeAreaView>;
+  if (checking) return <SafeAreaView style={s.container}><View style={s.page}>
+    <Loading /><Text style={s.muted}>Oturum ve sunucu kontrol ediliyor. İlk bağlantı biraz sürebilir.</Text>
+  </View></SafeAreaView>;
   if (restoreError) return <SafeAreaView style={s.container}><View style={s.page}>
     <Text style={s.title}>Oturum kontrolü</Text><ErrorText message={restoreError} />
     <Button label="Tekrar dene" onPress={() => void restore()} /><Button label="Oturumu sil" variant="outline" onPress={() => void logout()} />
@@ -119,6 +121,7 @@ function LoginForm({ onLogin, notice }: { onLogin: (identifier: string, password
       {register && <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!busy} />}
       <Field label="Şifre" secureTextEntry value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false} editable={!busy} />
       <ErrorText message={error} />
+      {busy && <Text accessibilityLiveRegion="polite" style={s.muted}>Sunucu hazırlanıyor olabilir. İlk bağlantı 90 saniyeye kadar sürebilir.</Text>}
       <Button label={register ? 'Kayıt ol' : 'Giriş yap'} busy={busy} onPress={() => void submit()} />
       <Button label={register ? 'Giriş ekranına dön' : 'Yeni hesap oluştur'} variant="outline" disabled={busy} onPress={() => { setRegister(!register); setError(''); setInfo(''); setPassword(''); }} />
     </Card>
