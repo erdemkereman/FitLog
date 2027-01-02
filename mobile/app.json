@@ -6,13 +6,36 @@
     "orientation": "portrait",
     "scheme": "fitlog",
     "userInterfaceStyle": "dark",
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.erdemkereman.fitlog"
     },
     "android": {
       "package": "com.erdemkereman.fitlog"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2b50b4ab-5e10-4239-9afd-4c777c128d12"
+      }
+    },
+    "owner": "erdemkereman",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    //"runtimeVersion": {
+      //"policy": "appVersion"
+    //}
+    "updates": {
+      "url": "https://u.expo.dev/2b50b4ab-5e10-4239-9afd-4c777c128d12"
     }
   }
 }
